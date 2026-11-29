@@ -31,6 +31,8 @@ uv run python -m ecobici.extract
 | `src/ecobici/config.py` | Configuración desde variables de entorno |
 | `src/ecobici/extract.py` | Pide los datos a CityBikes y los guarda en Parquet |
 | `tests/` | Tests unitarios |
+| `CONTRIBUTING.md` | Branches y flujo de trabajo |
+| `docs/tests.md` | Qué comprueba cada test |
 | `docs/datos.md` | Estructura de los datos y decisiones sobre las fuentes |
 | `dags/` | DAGs de Airflow |
 | `.github/workflows/ci.yml` | Lint y tests en cada Pull Request |

@@ -40,6 +40,16 @@ Observado en enero–octubre de 2026:
 
 Archivos `stations_AAAAMMDDTHHMMSSZ.parquet`, en `data/raw/citybikes/date=AAAA-MM-DD/`. Los genera `ecobici.extract`.
 
+**No es la respuesta cruda.** Al guardar:
+
+- Se deja una fila por estación y solo las columnas de la tabla.
+- Se renombran campos (`id` a `station_id`, `slots` a `capacity`, entre otros).
+- Las fechas se convierten a fecha y hora en UTC.
+- Se agrega `extracted_at`.
+- Se descartan `payment`, `payment-terminal`, `post_code`, `altitude`, `rental_uris`, `virtual`, `normal_bikes` y los datos generales de la red.
+
+El JSON original no se guarda.
+
 | Columna | Contenido |
 | --- | --- |
 | `station_id` | ID de la estación |
