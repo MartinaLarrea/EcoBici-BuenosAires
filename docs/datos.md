@@ -38,50 +38,48 @@ Observado en enero–octubre de 2026:
 
 ## API (tiempo real)
 
-Archivos `stations_AAAAMMDDTHHMMSSZ.parquet`, en `data/raw/citybikes/date=AAAA-MM-DD/`. Los genera `ecobici.extract`.
-
-**No es la respuesta cruda.** Al guardar:
-
-- Se deja una fila por estación y solo las columnas de la tabla.
-- Se renombran campos (`id` a `station_id`, `slots` a `capacity`, entre otros).
-- Las fechas se convierten a fecha y hora en UTC.
-- Se agrega `extracted_at`.
-- Se descartan `payment`, `payment-terminal`, `post_code`, `altitude`, `rental_uris`, `virtual`, `normal_bikes` y los datos generales de la red.
-
-El JSON original no se guarda.
+Archivos `stations_AAAAMMDDTHHMMSSZ.parquet`, en `data/raw/citybikes/date=AAAA-MM-DD/`. Los genera `ecobici.extract`. Una fila por estación, con los nombres y valores originales de la API.
 
 | Columna | Contenido |
 | --- | --- |
-| `station_id` | ID de la estación |
-| `station_uid` | Número de estación |
-| `name`, `address` | Nombre y dirección |
+| `id` | ID de la estación |
+| `name` | Nombre |
 | `latitude`, `longitude` | Ubicación |
-| `capacity` | Anclajes totales |
+| `timestamp` | Momento registrado por CityBikes, como texto (`...+00:00Z`) |
 | `free_bikes` | Bicis disponibles |
 | `empty_slots` | Lugares libres |
-| `is_renting`, `is_returning` | Si permite retirar y devolver |
-| `api_timestamp` | Momento registrado por CityBikes (UTC) |
-| `last_updated` | Último reporte de la estación (UTC, asumido) |
-| `extracted_at` | Momento de la extracción (UTC) |
+| `extra` | Texto JSON completo: `uid`, `slots`, `renting`, `returning`, `last_updated`, `address` y demás |
+| `extracted_at` | Momento de la extracción (UTC). Es la única columna agregada |
+
+Si la API suma un campo nuevo a una estación, se guarda como otra columna. Los datos generales de la red (nombre, ciudad, empresa) no se guardan.
 
 De las 390 estaciones de la foto del 29/11/2026, 389 aparecen en el histórico de octubre.
+
+## Decisión: guardar los datos crudos
+
+La extracción no limpia, no renombra ni descarta campos de las estaciones. La transformación se hace después, en dbt (ELT).
+
+- **Por qué:** la API no permite pedir datos pasados, así que un campo que no se guarda no se recupera.
+- **Ventaja:** si cambia o falla una transformación, se reprocesa desde lo crudo.
+- **Costo:** archivos algo más grandes, y el JSON de `extra` hay que interpretarlo en SQL.
+- **Antes:** la primera versión elegía columnas y convertía fechas. Los archivos generados con ella tienen otra estructura y no se usan.
 
 ## Estructura normalizada (propuesta, todavía sin implementar)
 
 | Columna normalizada | Histórico | API |
 | --- | --- | --- |
-| `station_id` | `id` | `station_id` |
-| `station_uid` | `nuid` | `station_uid` |
+| `station_id` | `id` | `id` |
+| `station_uid` | `nuid` | `extra.uid` |
 | `name` | `name` | `name` |
-| `address` | `extra.address` | `address` |
+| `address` | `extra.address` | `extra.address` |
 | `latitude`, `longitude` | igual | igual |
-| `capacity` | `extra.slots` | `capacity` |
+| `capacity` | `extra.slots` | `extra.slots` |
 | `free_bikes` | `bikes` | `free_bikes` |
 | `empty_slots` | `free` | `empty_slots` |
-| `is_renting` | `extra.renting` | `is_renting` |
-| `is_returning` | `extra.returning` | `is_returning` |
-| `measured_at` (UTC) | `timestamp` | `api_timestamp` |
-| `last_updated` (UTC) | `extra.last_updated` | `last_updated` |
+| `is_renting` | `extra.renting` | `extra.renting` |
+| `is_returning` | `extra.returning` | `extra.returning` |
+| `measured_at` (UTC) | `timestamp` | `timestamp`, quitando la `Z` sobrante |
+| `last_updated` (UTC) | `extra.last_updated` | `extra.last_updated` |
 | `source` | `historical` | `api` |
 
 ## Pendiente de definir

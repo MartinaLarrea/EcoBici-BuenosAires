@@ -1,5 +1,6 @@
 """Extracción del estado actual de las estaciones desde CityBikes."""
 
+import json
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -19,39 +20,20 @@ def fetch_network(network: str, timeout: int = 30) -> dict:
 
 
 def stations_to_dataframe(payload: dict, extracted_at: datetime) -> pd.DataFrame:
-    """Convierte la respuesta de la API en una fila por estación."""
+    """Arma una fila por estación sin limpiar ni descartar campos.
+
+    Se mantienen los nombres y valores originales de la API. `extra` se guarda
+    como texto JSON, igual que en el histórico. La limpieza se hace después.
+    """
     stations = payload["network"]["stations"]
     if not stations:
         raise ValueError("La API no devolvió estaciones")
 
-    rows = []
-    for station in stations:
-        extra = station.get("extra", {})
-        rows.append(
-            {
-                "station_id": station["id"],
-                "station_uid": extra.get("uid"),
-                "name": station["name"],
-                "address": extra.get("address"),
-                "latitude": station["latitude"],
-                "longitude": station["longitude"],
-                "capacity": extra.get("slots"),
-                "free_bikes": station["free_bikes"],
-                "empty_slots": station["empty_slots"],
-                "is_renting": extra.get("renting"),
-                "is_returning": extra.get("returning"),
-                "api_timestamp": station["timestamp"],
-                "last_updated": extra.get("last_updated"),
-            }
-        )
-
+    rows = [
+        {**station, "extra": json.dumps(station.get("extra", {}), ensure_ascii=False)}
+        for station in stations
+    ]
     df = pd.DataFrame(rows)
-    # La API manda "+00:00Z": dos marcas de zona horaria juntas.
-    df["api_timestamp"] = pd.to_datetime(
-        df["api_timestamp"].str.removesuffix("Z"), utc=True, format="ISO8601"
-    )
-    # last_updated llega sin zona horaria; se interpreta como UTC.
-    df["last_updated"] = pd.to_datetime(df["last_updated"], utc=True, format="ISO8601")
     df["extracted_at"] = pd.Timestamp(extracted_at)
     return df
 
@@ -73,7 +55,7 @@ def main() -> None:
     df = stations_to_dataframe(payload, extracted_at)
     path = save_parquet(df, settings.data_dir, extracted_at)
     print(f"{len(df)} estaciones guardadas en {path}")
-    print(f"Dato más reciente de la API: {df['last_updated'].max()}")
+    print(f"Dato más reciente de la API: {df['timestamp'].max()}")
 
 
 if __name__ == "__main__":

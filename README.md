@@ -40,6 +40,7 @@ uv run python -m ecobici.extract
 ## Decisiones de diseño
 
 - Se combina el histórico mensual con la API en tiempo real, normalizados a una estructura común. Detalle en [docs/datos.md](docs/datos.md).
+- La extracción guarda los datos crudos; la limpieza se hace después en dbt (todavía sin implementar).
 - Los datos no se versionan en Git.
 
 Bike-share data by CityBikes contributors and available from https://data.citybik.es.
