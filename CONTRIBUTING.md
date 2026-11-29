@@ -71,3 +71,4 @@ Cuando `dev` tiene una versión que funciona de punta a punta, se abre un Pull R
 | `feat/extract` | Extracción de CityBikes a Parquet, tests y documentación de datos |
 | `docs/flujo` | Documentación de tests y flujo de trabajo |
 | `feat/datos-crudos` | La extracción guarda todos los campos sin transformar |
+| `feat/fuentes` | Descarga del histórico, clima por rango de fechas y reintentos |
