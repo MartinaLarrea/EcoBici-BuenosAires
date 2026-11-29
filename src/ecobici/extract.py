@@ -5,8 +5,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pandas as pd
-import requests
 
+from ecobici import http
 from ecobici.config import load_settings
 
 API_URL = "https://api.citybik.es/v2/networks/{network}"
@@ -14,9 +14,7 @@ API_URL = "https://api.citybik.es/v2/networks/{network}"
 
 def fetch_network(network: str, timeout: int = 30) -> dict:
     """Pide a la API el estado actual de una red de bicicletas."""
-    response = requests.get(API_URL.format(network=network), timeout=timeout)
-    response.raise_for_status()
-    return response.json()
+    return http.get(API_URL.format(network=network), timeout=timeout).json()
 
 
 def stations_to_dataframe(payload: dict, extracted_at: datetime) -> pd.DataFrame:

@@ -23,6 +23,13 @@ Para guardar una foto del estado actual en `data/raw/`:
 uv run python -m ecobici.extract
 ```
 
+Para descargar meses del histórico y el clima de un rango de fechas:
+
+```bash
+uv run python -m ecobici.historical 2026-09 2026-10
+uv run python -m ecobici.weather 2026-10-01 2026-10-31
+```
+
 ## Estructura
 
 | Ruta | Qué hace |
@@ -30,6 +37,9 @@ uv run python -m ecobici.extract
 | `src/ecobici/` | Código del pipeline |
 | `src/ecobici/config.py` | Configuración desde variables de entorno |
 | `src/ecobici/extract.py` | Pide los datos a CityBikes y los guarda en Parquet |
+| `src/ecobici/historical.py` | Descarga el histórico mensual |
+| `src/ecobici/weather.py` | Pide el clima por hora a Open-Meteo |
+| `src/ecobici/http.py` | Pedidos con reintentos |
 | `tests/` | Tests unitarios |
 | `CONTRIBUTING.md` | Branches y flujo de trabajo |
 | `docs/tests.md` | Qué comprueba cada test |
