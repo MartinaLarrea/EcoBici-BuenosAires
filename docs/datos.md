@@ -8,7 +8,7 @@ La API de CityBikes solo muestra el estado actual. Para analizar varios meses se
 | --- | --- | --- | --- |
 | Histórico ([data.citybik.es](https://data.citybik.es/)) | Carga inicial y backfill | Un archivo por mes | Una fila por cambio en una estación |
 | API ([CityBikes](https://docs.citybik.es/api/)) | Datos nuevos | Cada 15 minutos (previsto) | Una foto de todas las estaciones |
-| [Open-Meteo](https://open-meteo.com/) | Clima | Por hora (previsto) | Pendiente |
+| [Open-Meteo](https://open-meteo.com/) | Clima | Por rango de fechas | Una fila por hora |
 
 Las dos fuentes de bicicletas se **normalizan** a una estructura común antes de cargarlas a la base.
 
@@ -64,6 +64,20 @@ La extracción no limpia, no renombra ni descarta campos de las estaciones. La t
 - **Costo:** archivos algo más grandes, y el JSON de `extra` hay que interpretarlo en SQL.
 - **Antes:** la primera versión elegía columnas y convertía fechas. Los archivos generados con ella tienen otra estructura y no se usan.
 
+## Clima (Open-Meteo)
+
+Archivos `weather_AAAAMMDD_AAAAMMDD.parquet`, en `data/raw/open-meteo/`. Los genera `ecobici.weather`.
+
+| Columna | Contenido |
+| --- | --- |
+| `time` | Hora (UTC) |
+| `temperature_2m` | Temperatura en °C |
+| `precipitation` | Precipitación en mm |
+| `wind_speed_10m` | Viento en km/h |
+| `extracted_at` | Momento de la extracción (UTC) |
+
+Se usa un único punto, el centro de la red (-34.630665, -58.41156), y la API de archivo (`archive-api.open-meteo.com`), que permite pedir fechas pasadas. Los días más recientes pueden llegar con demora o vacíos. Repetir un rango reemplaza su archivo.
+
 ## Estructura normalizada (propuesta, todavía sin implementar)
 
 | Columna normalizada | Histórico | API |
@@ -82,9 +96,26 @@ La extracción no limpia, no renombra ni descarta campos de las estaciones. La t
 | `last_updated` (UTC) | `extra.last_updated` | `extra.last_updated` |
 | `source` | `historical` | `api` |
 
+## Capa raw en Postgres
+
+Los archivos se cargan sin tocar el contenido, con los mismos nombres de columna.
+Cada tabla suma dos columnas de control: `source_file` (de qué archivo vino la fila)
+y `loaded_at` (cuándo se cargó).
+
+| Tabla (`raw.`) | Origen | Se reemplaza por |
+| --- | --- | --- |
+| `station_status_historical` | Parquet mensual del histórico | `source_file` |
+| `station_status_api` | Foto de la API | `source_file` |
+| `weather_hourly` | Clima por hora | `time` (si se repiten horas, queda la última descarga) |
+
+Cómo no duplica: antes de insertar se borran las filas de la misma partición y se
+insertan las nuevas, en una sola transacción. Si algo falla, no queda nada a medias.
+
+La clave de una medición (estación + momento) no se fuerza en raw. La deduplicación
+entre histórico y API se resuelve en dbt.
+
 ## Pendiente de definir
 
-- Clave única de una medición.
 - Si de la API se guardan todas las fotos o solo los cambios.
 - Tablas finales del modelo.
 
@@ -94,7 +125,7 @@ En el histórico hay una fila por cambio. Para medir cuánto tiempo estuvo vací
 
 ## Archivos de datos y Git
 
-La carpeta `data/` no se sube al repositorio. El histórico se descarga a mano desde data.citybik.es (`by-network/AAAA/`); automatizar la descarga está pendiente.
+La carpeta `data/` no se sube al repositorio. El histórico se descarga con `ecobici.historical`, que saltea los meses ya descargados.
 
 El mes en curso no está en el histórico: se publica después de que termina.
 
