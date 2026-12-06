@@ -45,12 +45,14 @@ def ecobici_historico() -> None:
         return [str(path) for path in paths]
 
     @task
-    def cargar_meses(paths: list[str]) -> int:
-        """Carga cada mes que todavía no esté en la base."""
-        engine = db.default_engine()
-        return sum(
-            load.load_historical_file(engine, Path(path), skip_loaded=True)
-            for path in paths
+    def cargar_mes(path: str) -> int:
+        """Carga un mes si todavía no está en la base.
+
+        Es una tarea por mes (se generan con `.expand`): cada una es corta y en
+        la interfaz se ve el avance mes a mes.
+        """
+        return load.load_historical_file(
+            db.default_engine(), Path(path), skip_loaded=True
         )
 
     @task
@@ -71,7 +73,7 @@ def ecobici_historico() -> None:
         return load.load_weather_file(db.default_engine(), Path(path))
 
     tablas = crear_tablas()
-    tablas >> cargar_meses(descargar_meses())
+    tablas >> cargar_mes.expand(path=descargar_meses())
     tablas >> cargar_clima(descargar_clima())
 
 
