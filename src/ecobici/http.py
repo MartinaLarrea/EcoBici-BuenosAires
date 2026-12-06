@@ -1,6 +1,7 @@
 """Pedidos HTTP con reintentos."""
 
 import time
+from typing import Any
 
 import requests
 
@@ -8,7 +9,7 @@ TRIES = 3
 INITIAL_WAIT = 1
 
 
-def get(url: str, **kwargs) -> requests.Response:
+def get(url: str, **kwargs: Any) -> requests.Response:
     """Hace un GET y reintenta los errores que suelen ser pasajeros.
 
     Reintenta problemas de conexión, timeouts, errores 5xx y 429 (demasiados
