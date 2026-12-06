@@ -4,7 +4,7 @@ Corre una vez al levantar todo y después el día 20 de cada mes, cuando
 CityBikes ya publicó el mes anterior. Los meses ya cargados se saltean.
 """
 
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import pendulum
@@ -20,7 +20,9 @@ HISTORY_START = date(2026, 1, 1)
 @dag(
     dag_id="ecobici_historico",
     schedule=CronDataIntervalTimetable("0 6 20 * *", timezone="UTC"),
-    start_date=pendulum.datetime(2026, 11, 20, tz="UTC"),
+    # Empieza un mes antes del primer intervalo completo, así al levantar Docker
+    # corre enseguida (catchup=False ejecuta solo el último intervalo ya cerrado).
+    start_date=pendulum.datetime(2026, 10, 20, tz="UTC"),
     catchup=False,
     max_active_runs=1,
     default_args={"retries": 3, "retry_delay": timedelta(minutes=2)},
@@ -52,10 +54,13 @@ def ecobici_historico() -> None:
         )
 
     @task
-    def descargar_clima(data_interval_end: datetime | None = None) -> str:
-        """Pide todo el clima desde el inicio del histórico hasta hoy menos 5 días."""
-        assert data_interval_end is not None
-        _, end = weather.recent_window(data_interval_end)
+    def descargar_clima() -> str:
+        """Pide todo el clima desde el inicio del histórico hasta hoy menos 5 días.
+
+        Usa la fecha de hoy y no el intervalo: la primera corrida cubre un intervalo
+        pasado y así igual deja el clima al día. Repetirlo es seguro.
+        """
+        _, end = weather.recent_window(datetime.now(UTC))
         return str(
             weather.extract_weather(HISTORY_START, end, load_settings().data_dir)
         )

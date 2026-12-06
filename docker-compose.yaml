@@ -6,6 +6,9 @@ x-airflow-common: &airflow-common
   build: .
   user: "${AIRFLOW_UID:-50000}:0"
   environment: &airflow-env
+    # El UID del usuario (ej. 1000 en Codespaces) no existe dentro de la imagen y
+    # Airflow necesita un nombre de usuario para arrancar.
+    USER: airflow
     AIRFLOW__CORE__EXECUTOR: LocalExecutor
     AIRFLOW__CORE__LOAD_EXAMPLES: "false"
     AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
