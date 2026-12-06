@@ -19,6 +19,8 @@ from sqlalchemy import (
 )
 from sqlalchemy.engine import Engine
 
+from ecobici.config import load_settings
+
 RAW_SCHEMA = "raw"
 
 metadata = MetaData(schema=RAW_SCHEMA)
@@ -92,3 +94,8 @@ def create_raw_tables(engine: Engine) -> None:
         with engine.begin() as conn:
             conn.execute(text(f"CREATE SCHEMA IF NOT EXISTS {RAW_SCHEMA}"))
     metadata.create_all(engine)
+
+
+def default_engine() -> Engine:
+    """Conexión armada con las variables de entorno (o el archivo .env)."""
+    return get_engine(load_settings().warehouse_url)
