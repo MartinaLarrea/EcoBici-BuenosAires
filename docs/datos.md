@@ -96,9 +96,26 @@ Se usa un único punto, el centro de la red (-34.630665, -58.41156), y la API de
 | `last_updated` (UTC) | `extra.last_updated` | `extra.last_updated` |
 | `source` | `historical` | `api` |
 
+## Capa raw en Postgres
+
+Los archivos se cargan sin tocar el contenido, con los mismos nombres de columna.
+Cada tabla suma dos columnas de control: `source_file` (de qué archivo vino la fila)
+y `loaded_at` (cuándo se cargó).
+
+| Tabla (`raw.`) | Origen | Se reemplaza por |
+| --- | --- | --- |
+| `station_status_historical` | Parquet mensual del histórico | `source_file` |
+| `station_status_api` | Foto de la API | `source_file` |
+| `weather_hourly` | Clima por hora | `time` (si se repiten horas, queda la última descarga) |
+
+Cómo no duplica: antes de insertar se borran las filas de la misma partición y se
+insertan las nuevas, en una sola transacción. Si algo falla, no queda nada a medias.
+
+La clave de una medición (estación + momento) no se fuerza en raw. La deduplicación
+entre histórico y API se resuelve en dbt.
+
 ## Pendiente de definir
 
-- Clave única de una medición.
 - Si de la API se guardan todas las fotos o solo los cambios.
 - Tablas finales del modelo.
 

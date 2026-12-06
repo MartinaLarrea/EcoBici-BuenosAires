@@ -1,7 +1,7 @@
 """Extracción del clima por hora desde Open-Meteo para un rango de fechas."""
 
 import argparse
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import pandas as pd
@@ -14,6 +14,10 @@ API_URL = "https://archive-api.open-meteo.com/v1/archive"
 LATITUDE = -34.630665
 LONGITUDE = -58.41156
 VARIABLES = "temperature_2m,precipitation,wind_speed_10m"
+# El archivo de Open-Meteo tarda unos 5 días en tener datos definitivos.
+LAG_DAYS = 5
+# Cada corrida vuelve a pedir unos días, así se completan huecos de corridas anteriores.
+WINDOW_DAYS = 3
 
 
 def fetch_weather(start: date, end: date) -> dict:
@@ -38,6 +42,19 @@ def weather_to_dataframe(payload: dict, extracted_at: datetime) -> pd.DataFrame:
     return df
 
 
+def recent_window(run_end: datetime) -> tuple[date, date]:
+    """Rango de fechas que le toca pedir a una corrida que termina en `run_end`."""
+    end = run_end.date() - timedelta(days=LAG_DAYS)
+    return end - timedelta(days=WINDOW_DAYS - 1), end
+
+
+def extract_weather(start: date, end: date, data_dir: Path) -> Path:
+    """Pide el clima del rango y lo guarda. Devuelve la ruta del archivo."""
+    payload = fetch_weather(start, end)
+    df = weather_to_dataframe(payload, datetime.now(UTC))
+    return save_weather(df, data_dir, start, end)
+
+
 def save_weather(df: pd.DataFrame, data_dir: Path, start: date, end: date) -> Path:
     """Guarda un archivo por rango. Repetir el rango reemplaza el archivo."""
     folder = data_dir / "raw" / "open-meteo"
@@ -54,10 +71,8 @@ def main() -> None:
     parser.add_argument("end", type=date.fromisoformat, help="AAAA-MM-DD")
     args = parser.parse_args()
 
-    payload = fetch_weather(args.start, args.end)
-    df = weather_to_dataframe(payload, datetime.now(UTC))
-    path = save_weather(df, load_settings().data_dir, args.start, args.end)
-    print(f"{len(df)} horas guardadas en {path}")
+    path = extract_weather(args.start, args.end, load_settings().data_dir)
+    print(f"{len(pd.read_parquet(path))} horas guardadas en {path}")
 
 
 if __name__ == "__main__":
