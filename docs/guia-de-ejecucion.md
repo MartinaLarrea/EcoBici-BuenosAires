@@ -80,5 +80,6 @@ Se puede repetir sin miedo: recargar un archivo reemplaza sus filas y no las dup
 | El puerto 8080 no aparece en el panel de Ports de Codespaces | Probar `curl localhost:8080`. Si responde 200, el servicio está bien: recargar la ventana (Reload Window) o reenviar el puerto a mano |
 | `docker compose up` falla por una variable vacía | Revisar que `.env` tenga completos `POSTGRES_PASSWORD`, `AIRFLOW_DB_PASSWORD` y `AIRFLOW_JWT_SECRET` |
 | Cambió el `Dockerfile` o `pyproject.toml` | `docker compose up -d --build` |
+| El DAG `ecobici_tiempo_real` muestra "DagBag import timeout" | Cosmos tarda en leer dbt la primera vez, sobre todo justo después de reiniciar. El compose ya sube el límite a 120 s; esperá un par de minutos y recargá la página |
 | Avisos de `scarf.sh` o `sinter-collect` en los logs | Son telemetría bloqueada por el proxy: no afectan |
 | Aviso de Cosmos "Unavailable conversion function for UNIT_TEST" | Esperado: los unit tests no son tareas de Airflow, se corren con `dbt build` y en el CI |
