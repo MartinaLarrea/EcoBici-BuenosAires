@@ -1,5 +1,9 @@
 -- Staging: une el histórico y la API en una sola forma, tipa, pasa a hora de Buenos Aires
 -- y deduplica. Una fila por estación y momento observado. Sin lógica de negocio.
+-- Es una tabla y no una vista (el default de staging) porque la deduplicación recorre
+-- millones de filas y la leen varios modelos y tests: así se calcula una sola vez por corrida.
+{{ config(materialized='table') }}
+
 with historico as (
 
     select

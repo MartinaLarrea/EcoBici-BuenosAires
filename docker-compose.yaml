@@ -26,9 +26,15 @@ x-airflow-common: &airflow-common
     POSTGRES_DB: ${POSTGRES_DB:-ecobici}
     POSTGRES_USER: ${POSTGRES_USER:?Falta POSTGRES_USER en .env}
     POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en .env}
+    # Dónde se conecta dbt (ver dbt/ecobici_dbt/profiles.yml).
+    DBT_HOST: warehouse
+    DBT_PORT: "5432"
+    # Sin esto dbt intenta mandar estadísticas de uso por internet.
+    DBT_SEND_ANONYMOUS_USAGE_STATS: "false"
   volumes:
     - ./dags:/opt/airflow/dags
     - ./src:/opt/airflow/src
+    - ./dbt:/opt/airflow/dbt
     - ./data:/opt/airflow/data
     - ./logs:/opt/airflow/logs
   depends_on:
@@ -100,6 +106,17 @@ services:
     <<: *airflow-common
     command: dag-processor
     restart: unless-stopped
+
+  # CLI de dbt para correr comandos a mano (no arranca con `docker compose up`):
+  #   docker compose run --rm dbt build
+  dbt:
+    <<: *airflow-common
+    profiles: ["tools"]
+    entrypoint: ["/opt/dbt_venv/bin/dbt"]
+    working_dir: /opt/airflow/dbt/ecobici_dbt
+    environment:
+      <<: *airflow-env
+      DBT_PROFILES_DIR: /opt/airflow/dbt/ecobici_dbt
 
 volumes:
   airflow-metadata:

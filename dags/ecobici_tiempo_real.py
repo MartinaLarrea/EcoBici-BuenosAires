@@ -1,7 +1,10 @@
-"""DAG de tiempo real: una foto de las estaciones y el clima reciente, cada hora.
+"""ELT de tiempo real, cada hora: extraer, cargar a raw y transformar con dbt.
+
+    crear_tablas >> [extraer/cargar estaciones, extraer/cargar clima] >> transformar_con_dbt
 
 Cada corrida procesa un intervalo (`data_interval`). Repetir una corrida no
 duplica datos: el archivo se llama igual y la carga reemplaza sus filas.
+dbt (vía Cosmos) arma una tarea por modelo del proyecto y, al final, una que corre todos los tests.
 """
 
 from datetime import datetime, timedelta
@@ -10,9 +13,27 @@ from pathlib import Path
 import pendulum
 from airflow.sdk import dag, task
 from airflow.timetables.interval import CronDataIntervalTimetable
+from cosmos import (
+    DbtTaskGroup,
+    ExecutionConfig,
+    ProfileConfig,
+    ProjectConfig,
+    RenderConfig,
+    TestBehavior,
+)
 
 from ecobici import db, extract, load, weather
 from ecobici.config import load_settings
+
+PROYECTO_DBT = Path("/opt/airflow/dbt/ecobici_dbt")
+
+perfil = ProfileConfig(
+    profile_name="ecobici_dbt",
+    target_name="prod",
+    profiles_yml_filepath=PROYECTO_DBT / "profiles.yml",
+)
+# dbt vive en un entorno virtual aparte (ver Dockerfile).
+ejecucion = ExecutionConfig(dbt_executable_path="/opt/dbt_venv/bin/dbt")
 
 
 @dag(
@@ -22,7 +43,7 @@ from ecobici.config import load_settings
     catchup=False,
     max_active_runs=1,
     default_args={"retries": 3, "retry_delay": timedelta(minutes=1)},
-    tags=["ecobici"],
+    tags=["ecobici", "dbt", "elt"],
 )
 def ecobici_tiempo_real() -> None:
     @task
@@ -57,9 +78,26 @@ def ecobici_tiempo_real() -> None:
         """Carga el clima. Si las horas ya existían, quedan las más nuevas."""
         return load.load_weather_file(db.default_engine(), Path(path))
 
+    # La T: seed, snapshot, modelos y tests de dbt, una tarea por nodo.
+    transformar = DbtTaskGroup(
+        group_id="transformar_con_dbt",
+        project_config=ProjectConfig(PROYECTO_DBT),
+        profile_config=perfil,
+        execution_config=ejecucion,
+        render_config=RenderConfig(
+            dbt_deps=False,  # el proyecto no usa paquetes
+            # Todos los tests juntos, al final: algunos tests cruzan varios modelos y
+            # tienen que correr cuando todos ya existen.
+            test_behavior=TestBehavior.AFTER_ALL,
+        ),
+        operator_args={"install_deps": False},
+    )
+
     tablas = crear_tablas()
-    tablas >> cargar_estaciones(extraer_estaciones())
-    tablas >> cargar_clima(extraer_clima())
+    estaciones = cargar_estaciones(extraer_estaciones())
+    clima = cargar_clima(extraer_clima())
+    tablas >> [estaciones, clima]
+    [estaciones, clima] >> transformar
 
 
 ecobici_tiempo_real()

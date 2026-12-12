@@ -113,3 +113,50 @@ models:
         data_type: double precision
         data_tests:
           - es_no_negativo
+
+unit_tests:
+  - name: test_agg_calcula_porcentajes_como_cociente_de_sumas
+    description: >
+      El porcentaje se calcula sumando conteos y dividiendo (3/8 = 37,5%), no promediando
+      los porcentajes de cada día (el promedio daría 25%). Además separa las horas con lluvia
+      de las que no, y deja el nombre actual de la estación.
+    model: agg_disponibilidad_estacion_hora
+    given:
+      - input: ref('fct_disponibilidad_hora')
+        rows:
+          - {estacion_key: "k1", hora: 8, fecha_key: 20261101, clima_key: 2026110108, obs_total: 2, obs_sin_bicis: 0, obs_sin_lugares: 0, suma_bicis: 6}
+          - {estacion_key: "k1", hora: 8, fecha_key: 20261102, clima_key: 2026110208, obs_total: 6, obs_sin_bicis: 3, obs_sin_lugares: 1, suma_bicis: 6}
+          - {estacion_key: "k1", hora: 8, fecha_key: 20261103, clima_key: 2026110308, obs_total: 4, obs_sin_bicis: 4, obs_sin_lugares: 0, suma_bicis: 0}
+      - input: ref('dim_estaciones')
+        rows:
+          - {estacion_key: "k0", estacion_id: "e1", nombre: "NOMBRE VIEJO", es_actual: false}
+          - {estacion_key: "k1", estacion_id: "e1", nombre: "NOMBRE ACTUAL", es_actual: true}
+      - input: ref('dim_clima_hora')
+        rows:
+          - {clima_key: 2026110108, llueve: false}
+          - {clima_key: 2026110208, llueve: false}
+          - {clima_key: 2026110308, llueve: true}
+    expect:
+      rows:
+        - {estacion_id: "e1", nombre: "NOMBRE ACTUAL", hora: 8, llueve: false, dias_observados: 2, obs_total: 8, obs_sin_bicis: 3, obs_sin_lugares: 1, pct_sin_bicis: 0.375, pct_sin_lugares: 0.125, bicis_promedio: 1.5}
+        - {estacion_id: "e1", nombre: "NOMBRE ACTUAL", hora: 8, llueve: true, dias_observados: 1, obs_total: 4, obs_sin_bicis: 4, obs_sin_lugares: 0, pct_sin_bicis: 1.0, pct_sin_lugares: 0.0, bicis_promedio: 0.0}
+
+  - name: test_dim_fecha_marca_feriados_y_fin_de_semana
+    description: >
+      El 7/12 (día no laborable) y el 8/12 (feriado) quedan marcados como feriado, el 9/12 no;
+      el sábado 12/12 es fin de semana.
+    model: dim_fecha
+    overrides:
+      vars:
+        fecha_desde: "2026-12-07"
+        fecha_hasta: "2026-12-09"
+    given:
+      - input: ref('feriados')
+        rows:
+          - {fecha: "2026-12-07", descripcion: "Día no laborable con fines turísticos", tipo: "no_laborable_turistico"}
+          - {fecha: "2026-12-08", descripcion: "Inmaculada Concepción de María", tipo: "inamovible"}
+    expect:
+      rows:
+        - {fecha_key: 20261207, dia_semana: 1, nombre_dia: "lunes", es_fin_de_semana: false, es_feriado: true, nombre_feriado: "Día no laborable con fines turísticos"}
+        - {fecha_key: 20261208, dia_semana: 2, nombre_dia: "martes", es_fin_de_semana: false, es_feriado: true, nombre_feriado: "Inmaculada Concepción de María"}
+        - {fecha_key: 20261209, dia_semana: 3, nombre_dia: "miércoles", es_fin_de_semana: false, es_feriado: false, nombre_feriado: null}
