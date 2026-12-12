@@ -78,7 +78,9 @@ Archivos `weather_AAAAMMDD_AAAAMMDD.parquet`, en `data/raw/open-meteo/`. Los gen
 
 Se usa un único punto, el centro de la red (-34.630665, -58.41156), y la API de archivo (`archive-api.open-meteo.com`), que permite pedir fechas pasadas. Los días más recientes pueden llegar con demora o vacíos. Repetir un rango reemplaza su archivo.
 
-## Estructura normalizada (propuesta, todavía sin implementar)
+## Estructura normalizada
+
+La unión de las dos fuentes se hace en dbt (`stg_estados_estacion`, ver [dbt.md](dbt.md)). Esta tabla muestra la equivalencia entre columnas; el modelo usa nombres en español (`bicis`, `lugares_libres`, `capacidad`, `observado_en_utc`, `fuente`...).
 
 | Columna normalizada | Histórico | API |
 | --- | --- | --- |
@@ -114,10 +116,9 @@ insertan las nuevas, en una sola transacción. Si algo falla, no queda nada a me
 La clave de una medición (estación + momento) no se fuerza en raw. La deduplicación
 entre histórico y API se resuelve en dbt.
 
-## Pendiente de definir
+## Decisión: fotos de la API
 
-- Si de la API se guardan todas las fotos o solo los cambios.
-- Tablas finales del modelo.
+Se guarda cada foto completa (una fila por estación), no solo los cambios. Es lo más simple y no pierde información.
 
 ## Cuidados al analizar
 

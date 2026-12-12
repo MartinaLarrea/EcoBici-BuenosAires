@@ -56,7 +56,9 @@ Cuando `dev` tiene una versión que funciona de punta a punta, se abre un Pull R
 
 1. `uv sync --locked`: instala las versiones de `uv.lock`.
 2. `uv run ruff check .`: revisa errores de código.
-3. `uv run pytest`: corre los tests ([detalle](docs/tests.md)).
+3. `uv run ruff format --check .`: revisa el formato.
+4. `uv run mypy`: revisa los tipos.
+5. `uv run pytest`: corre los tests ([detalle](docs/tests.md)).
 
 ## Reglas
 
@@ -72,3 +74,6 @@ Cuando `dev` tiene una versión que funciona de punta a punta, se abre un Pull R
 | `docs/flujo` | Documentación de tests y flujo de trabajo |
 | `feat/datos-crudos` | La extracción guarda todos los campos sin transformar |
 | `feat/fuentes` | Descarga del histórico, clima por rango de fechas y reintentos |
+| `feat/dbt` | Proyecto de dbt: staging, snapshot, seed y marts, con tests |
+| `feat/cosmos` | dbt dentro del DAG de tiempo real con Cosmos |
+| `docs/readme-mapa` | README como mapa y documentación separada en `docs/` |
