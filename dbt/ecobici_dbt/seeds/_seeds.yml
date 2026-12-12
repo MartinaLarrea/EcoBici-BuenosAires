@@ -1,0 +1,16 @@
+seeds:
+  - name: feriados
+    description: Feriados y días no laborables con fines turísticos de Argentina en 2026 (Resolución 164/2025 y calendario oficial).
+    config:
+      column_types:
+        fecha: date
+    columns:
+      - name: fecha
+        data_tests:
+          - unique
+          - not_null
+      - name: tipo
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["inamovible", "trasladable", "no_laborable_turistico"]

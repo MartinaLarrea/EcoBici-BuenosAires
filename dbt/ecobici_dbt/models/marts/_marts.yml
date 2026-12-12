@@ -1,0 +1,115 @@
+models:
+  - name: dim_estaciones
+    description: Una fila por versión de estación (SCD tipo 2). La fila vigente tiene es_actual = true.
+    columns:
+      - name: estacion_key
+        description: Clave subrogada de la versión.
+        data_tests:
+          - unique
+          - not_null
+      - name: estacion_id
+        data_tests:
+          - not_null
+      - name: capacidad
+        data_tests:
+          - es_no_negativo
+
+  - name: dim_fecha
+    description: Una fila por día, con día de la semana, fin de semana y feriados.
+    columns:
+      - name: fecha_key
+        data_tests:
+          - unique
+          - not_null
+      - name: dia_semana
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6, 7]
+
+  - name: dim_clima_hora
+    description: Una fila por hora de clima. "llueve" aplica el umbral umbral_lluvia_mm.
+    columns:
+      - name: clima_key
+        data_tests:
+          - unique
+          - not_null
+
+  - name: fct_disponibilidad_hora
+    description: >
+      1 fila = 1 estación en 1 hora (snapshot periódico). Guarda conteos y sumas;
+      los porcentajes están en agg_disponibilidad_estacion_hora. Incremental por cargado_en.
+    columns:
+      - name: disponibilidad_key
+        data_tests:
+          - unique
+          - not_null
+      - name: estacion_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_estaciones')
+                field: estacion_key
+      - name: fecha_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_fecha')
+                field: fecha_key
+      - name: hora
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
+      - name: obs_total
+        data_tests:
+          - es_no_negativo
+
+  - name: agg_disponibilidad_estacion_hora
+    description: Tabla que consume el tablero y que sube a Redshift. Una fila por estación, hora del día y lluvia sí/no.
+    config:
+      contract:
+        enforced: true
+      meta:
+        owner: martina
+    data_tests:
+      - combinacion_unica:
+          arguments:
+            columnas: [estacion_id, hora, llueve]
+    columns:
+      - name: estacion_id
+        data_type: text
+        constraints:
+          - type: not_null
+      - name: nombre
+        data_type: text
+      - name: hora
+        data_type: integer
+        constraints:
+          - type: not_null
+      - name: llueve
+        data_type: boolean
+        constraints:
+          - type: not_null
+      - name: dias_observados
+        data_type: bigint
+      - name: obs_total
+        data_type: bigint
+      - name: obs_sin_bicis
+        data_type: bigint
+      - name: obs_sin_lugares
+        data_type: bigint
+      - name: pct_sin_bicis
+        data_type: double precision
+        data_tests:
+          - es_porcentaje
+      - name: pct_sin_lugares
+        data_type: double precision
+        data_tests:
+          - es_porcentaje
+      - name: bicis_promedio
+        data_type: double precision
+        data_tests:
+          - es_no_negativo
