@@ -21,6 +21,7 @@ Antes de levantar, completá en `.env`:
 | `AIRFLOW_DB_PASSWORD` | Una contraseña a elección para la base de metadatos |
 | `AIRFLOW_JWT_SECRET` | `python -c "import secrets; print(secrets.token_hex(32))"` |
 | `AIRFLOW_UID` | En Linux y Codespaces: `$(id -u)`. En Windows y Mac se deja `50000` |
+| `REDSHIFT_*` | Opcionales: sin ellas, la tarea `cargar_a_redshift` se saltea. Ver [redshift.md](redshift.md) |
 
 La primera vez tarda varios minutos porque construye la imagen (instala Airflow, dbt y Cosmos).
 

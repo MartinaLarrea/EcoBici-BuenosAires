@@ -34,6 +34,23 @@ Son tests unitarios: usan datos inventados, sin internet ni archivos.
 | `test_archivo_con_columnas_distintas_da_un_error_claro` | Un Parquet con otra estructura falla con mensaje claro | Cargar datos mal formados |
 | `test_saltea_el_archivo_que_ya_esta_cargado` | Con `skip_loaded` no se recarga lo ya cargado | Recargar millones de filas por nada |
 
+Carga a Redshift (`tests/test_redshift.py`, sin conexión real: usan una conexión de mentira):
+
+| Test | Qué comprueba | Qué error ataja |
+| --- | --- | --- |
+| `test_sin_variables_no_hay_configuracion` | Sin `REDSHIFT_*` no hay configuración | Intentar conectar sin datos |
+| `test_falta_una_variable_no_hay_configuracion` | Con una variable faltante tampoco | Conexión a medio configurar |
+| `test_lee_la_configuracion_del_entorno` | Lee host, puerto (5439 por defecto) y esquema | Credenciales fijas en el código |
+| `test_entrecomilla_el_esquema_que_empieza_con_numero` | El esquema `2026_...` va entre comillas | Que Redshift rechace el nombre |
+| `test_traduce_los_tipos_a_redshift` | Cada tipo de Postgres tiene su equivalente | Tablas con tipos equivocados |
+| `test_un_tipo_desconocido_da_un_error_claro` | Un tipo sin equivalente falla con mensaje | Crear una columna con un tipo inventado |
+| `test_arma_el_create_y_el_insert` | El SQL generado es el esperado | Errores de sintaxis |
+| `test_parte_las_filas_en_tandas` | Las filas se mandan en tandas de 500 | Sentencias demasiado grandes |
+| `test_lee_columnas_y_filas_de_la_base` | Se leen columnas y filas de la tabla origen | Perder datos al copiar |
+| `test_leer_una_tabla_que_no_existe_da_un_error_claro` | Si dbt no corrió, el error lo explica | Un error críptico |
+| `test_reemplazar_borra_crea_e_inserta_en_una_transaccion` | `DROP`, `CREATE` e `INSERT` van en una sola transacción | Dejar la tabla a medias |
+| `test_si_el_conteo_no_coincide_falla` | Si Redshift tiene otra cantidad de filas, falla | Dar por buena una carga incompleta |
+
 ## Tests de dbt
 
 Se corren con `docker compose run --rm dbt build` (o solo los unit tests con `dbt test --select test_type:unit`)
@@ -58,3 +75,4 @@ Un test que falla deja el CI en rojo.
 - La escritura del Parquet de estaciones (`save_parquet`).
 - Valores inválidos, como bicis negativas.
 - Los tests de dbt no corren en el CI: se corren a mano y en Airflow.
+- La conexión real a Redshift: se comprueba corriendo el DAG (ver [redshift.md](redshift.md)).

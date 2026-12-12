@@ -3,7 +3,7 @@
 ¿Qué estaciones se quedan sin bicis o sin lugar para devolver, a qué hora, y cuánto influye el clima?
 
 Pipeline de datos de punta a punta: baja el estado de las estaciones (CityBikes) y el clima (Open-Meteo),
-los guarda en Postgres, los transforma con dbt en un modelo dimensional y lo orquesta con Airflow.
+los guarda en Postgres, los transforma con dbt en un modelo dimensional, sube el resultado a Redshift y lo orquesta con Airflow.
 
 ## Arranque rápido
 
@@ -27,6 +27,7 @@ Airflow queda en http://localhost:8080 (sin login). Los DAGs `ecobici_historico`
 | Ver qué hace cada carpeta y cada archivo | [docs/estructura-del-repo.md](docs/estructura-del-repo.md) |
 | Ver las fuentes, las columnas y la capa raw | [docs/datos.md](docs/datos.md) |
 | Ver los modelos de dbt, su linaje y sus tests | [docs/dbt.md](docs/dbt.md) |
+| Ver qué se sube a Redshift y cómo | [docs/redshift.md](docs/redshift.md) |
 | Ver qué comprueba cada test | [docs/tests.md](docs/tests.md) |
 | Saber cómo se trabaja con branches y Pull Requests | [CONTRIBUTING.md](CONTRIBUTING.md) |
 

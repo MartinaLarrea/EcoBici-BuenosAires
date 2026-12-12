@@ -77,3 +77,4 @@ Cuando `dev` tiene una versión que funciona de punta a punta, se abre un Pull R
 | `feat/dbt` | Proyecto de dbt: staging, snapshot, seed y marts, con tests |
 | `feat/cosmos` | dbt dentro del DAG de tiempo real con Cosmos |
 | `docs/readme-mapa` | README como mapa y documentación separada en `docs/` |
+| `feat/redshift` | Carga final de la tabla agregada y las dimensiones a Redshift |

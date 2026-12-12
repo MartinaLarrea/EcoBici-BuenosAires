@@ -1,10 +1,12 @@
-"""ELT de tiempo real, cada hora: extraer, cargar a raw y transformar con dbt.
+"""ELT de tiempo real, cada hora: extraer, cargar a raw, transformar con dbt y subir a Redshift.
 
-    crear_tablas >> [extraer/cargar estaciones, extraer/cargar clima] >> transformar_con_dbt
+    crear_tablas >> [extraer/cargar estaciones, extraer/cargar clima]
+        >> transformar_con_dbt >> cargar_a_redshift
 
 Cada corrida procesa un intervalo (`data_interval`). Repetir una corrida no
 duplica datos: el archivo se llama igual y la carga reemplaza sus filas.
 dbt (vía Cosmos) arma una tarea por modelo del proyecto y, al final, una que corre todos los tests.
+La carga a Redshift va después de esos tests: si alguno falla, no llega dato malo al destino.
 """
 
 from datetime import datetime, timedelta
@@ -12,6 +14,7 @@ from pathlib import Path
 
 import pendulum
 from airflow.sdk import dag, task
+from airflow.sdk.exceptions import AirflowSkipException
 from airflow.timetables.interval import CronDataIntervalTimetable
 from cosmos import (
     DbtTaskGroup,
@@ -22,7 +25,7 @@ from cosmos import (
     TestBehavior,
 )
 
-from ecobici import db, extract, load, weather
+from ecobici import db, extract, load, redshift, weather
 from ecobici.config import load_settings
 
 PROYECTO_DBT = Path("/opt/airflow/dbt/ecobici_dbt")
@@ -93,11 +96,21 @@ def ecobici_tiempo_real() -> None:
         operator_args={"install_deps": False},
     )
 
+    @task
+    def cargar_a_redshift() -> dict[str, int]:
+        """Reemplaza en Redshift la tabla agregada y las dimensiones. Repetirlo es seguro."""
+        settings = redshift.load_redshift_settings()
+        if settings is None:
+            raise AirflowSkipException(
+                "Redshift no está configurado: faltan variables REDSHIFT_* en el entorno."
+            )
+        return redshift.load_marts(db.default_engine(), settings)
+
     tablas = crear_tablas()
     estaciones = cargar_estaciones(extraer_estaciones())
     clima = cargar_clima(extraer_clima())
     tablas >> [estaciones, clima]
-    [estaciones, clima] >> transformar
+    [estaciones, clima] >> transformar >> cargar_a_redshift()
 
 
 ecobici_tiempo_real()
