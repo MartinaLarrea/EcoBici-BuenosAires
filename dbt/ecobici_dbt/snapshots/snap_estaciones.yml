@@ -1,0 +1,11 @@
+snapshots:
+  - name: snap_estaciones
+    description: >
+      Historia de las estaciones (SCD tipo 2). Cada cambio de nombre o de capacidad
+      genera una fila nueva, con dbt_valid_from y dbt_valid_to. Registra los cambios desde
+      la primera corrida del snapshot.
+    relation: ref('stg_estaciones')
+    config:
+      unique_key: estacion_id
+      strategy: check
+      check_cols: [nombre, capacidad]
