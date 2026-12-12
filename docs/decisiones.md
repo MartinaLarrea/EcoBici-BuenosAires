@@ -30,6 +30,13 @@
 - **dbt en un entorno virtual aparte** dentro de la imagen, para no mezclar dependencias con Airflow.
 - **LocalExecutor.** Alcanza para este volumen y evita Redis y Celery.
 
+## Redshift
+
+- **Se sube la capa de consulta, no el hecho.** Van la tabla agregada y las dimensiones (~20 mil filas). El hecho (1,6 millones) se queda en Postgres: con `INSERT` sería muy lento y lo correcto es un `COPY` desde S3.
+- **Se reemplaza la tabla completa** en una transacción en vez de hacer upserts: son pocas filas, es idempotente y se adapta solo si cambia el esquema.
+- **La carga va después de los tests de dbt**, así un dato que no pasa los tests no llega al destino.
+- **Sin variables `REDSHIFT_*` la tarea se saltea**, para que el proyecto funcione igual en una máquina sin acceso a Redshift.
+
 ## Seguridad
 
-- Ninguna contraseña está en el repo: todo va por variables de entorno (`.env`, que no se sube) y `.env.example` solo tiene los nombres.
+- Ninguna contraseña está en el repo: todo va por variables de entorno (`.env`, o secrets de Codespaces) y `.env.example` solo tiene los nombres.

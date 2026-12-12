@@ -25,13 +25,14 @@ Qué hace cada carpeta y cada archivo.
 | `weather.py` | Pide el clima por hora a Open-Meteo |
 | `db.py` | Conexión a Postgres y creación de las tablas de la capa raw |
 | `load.py` | Carga los Parquet a Postgres sin duplicar |
+| `redshift.py` | Sube a Redshift la tabla agregada y las dimensiones de dbt |
 
 ## `dags/` — Airflow
 
 | Archivo | Qué hace |
 | --- | --- |
 | `ecobici_historico.py` | Baja y carga los meses del histórico y el clima pasado |
-| `ecobici_tiempo_real.py` | Cada hora: extrae, carga a raw y corre dbt con Cosmos |
+| `ecobici_tiempo_real.py` | Cada hora: extrae, carga a raw, corre dbt con Cosmos y sube a Redshift |
 
 ## `dbt/ecobici_dbt/` — transformación
 
@@ -51,7 +52,7 @@ Detalle de los modelos: [dbt.md](dbt.md).
 ## `tests/` — tests unitarios de Python
 
 Un archivo por módulo de `src/ecobici/` (`test_config.py`, `test_extract.py`, `test_historical.py`, `test_http.py`,
-`test_weather.py`, `test_db.py`, `test_load.py`) y `conftest.py` con lo compartido. Qué comprueba cada uno: [tests.md](tests.md).
+`test_weather.py`, `test_db.py`, `test_load.py`, `test_redshift.py`) y `conftest.py` con lo compartido. Qué comprueba cada uno: [tests.md](tests.md).
 
 ## `docs/` — documentación
 
@@ -62,6 +63,7 @@ Un archivo por módulo de `src/ecobici/` (`test_config.py`, `test_extract.py`, `
 | `decisiones.md` | Decisiones de diseño y por qué |
 | `datos.md` | Fuentes, columnas y capa raw |
 | `dbt.md` | Modelos, linaje y tests de dbt |
+| `redshift.md` | Qué se sube a Redshift, configuración y cómo verificarlo |
 | `tests.md` | Qué comprueba cada test |
 
 ## Carpetas que no se suben a Git

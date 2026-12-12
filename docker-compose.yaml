@@ -26,6 +26,13 @@ x-airflow-common: &airflow-common
     POSTGRES_DB: ${POSTGRES_DB:-ecobici}
     POSTGRES_USER: ${POSTGRES_USER:?Falta POSTGRES_USER en .env}
     POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en .env}
+    # Redshift (opcional): sin estas variables la tarea de carga se saltea.
+    REDSHIFT_HOST: ${REDSHIFT_HOST:-}
+    REDSHIFT_PORT: ${REDSHIFT_PORT:-5439}
+    REDSHIFT_DB: ${REDSHIFT_DB:-}
+    REDSHIFT_USER: ${REDSHIFT_USER:-}
+    REDSHIFT_PASSWORD: ${REDSHIFT_PASSWORD:-}
+    REDSHIFT_SCHEMA: ${REDSHIFT_SCHEMA:-}
     # Dónde se conecta dbt (ver dbt/ecobici_dbt/profiles.yml).
     DBT_HOST: warehouse
     DBT_PORT: "5432"
