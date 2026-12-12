@@ -10,7 +10,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pandas as pd
-from sqlalchemy import Table, delete
+from sqlalchemy import Table, delete, select
 from sqlalchemy.engine import Engine
 
 from ecobici import db
@@ -38,6 +38,15 @@ def replace_partition(
     return len(df)
 
 
+def is_loaded(engine: Engine, table: Table, source_file: str) -> bool:
+    """Dice si ya hay filas cargadas de ese archivo."""
+    query = (
+        select(table.c.source_file).where(table.c.source_file == source_file).limit(1)
+    )
+    with engine.connect() as conn:
+        return conn.execute(query).first() is not None
+
+
 def _read(path: Path, table: Table) -> pd.DataFrame:
     """Lee un archivo y verifica que tenga las columnas de la tabla destino."""
     df = pd.read_parquet(path)
@@ -53,9 +62,15 @@ def _read(path: Path, table: Table) -> pd.DataFrame:
     return df
 
 
-def load_historical_file(engine: Engine, path: Path) -> int:
-    """Carga un archivo mensual del histórico."""
+def load_historical_file(engine: Engine, path: Path, skip_loaded: bool = False) -> int:
+    """Carga un archivo mensual del histórico.
+
+    Con `skip_loaded` no hace nada si el archivo ya está cargado: sirve para no
+    repetir una carga de varios minutos en cada corrida.
+    """
     table = db.station_status_historical
+    if skip_loaded and is_loaded(engine, table, path.name):
+        return 0
     return replace_partition(engine, table, _read(path, table), "source_file")
 
 
@@ -100,7 +115,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=main.__doc__)
     parser.parse_args()
     settings = load_settings()
-    engine = db.get_engine(settings.warehouse_url)
+    engine = db.default_engine()
     db.create_raw_tables(engine)
     total = load_all(engine, settings.data_dir)
     print(f"Listo: {total} filas cargadas")

@@ -1,8 +1,10 @@
 """Descarga del histórico mensual de CityBikes."""
 
 import argparse
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
+
+import requests
 
 from ecobici import http
 from ecobici.config import load_settings
@@ -26,6 +28,27 @@ def download_month(year: int, month: int, network: str, data_dir: Path) -> Path:
     partial.replace(path)
     print(f"Descargado {path}")
     return path
+
+
+def download_available(
+    first: date, until: date, network: str, data_dir: Path
+) -> list[Path]:
+    """Baja los meses desde `first` hasta el mes anterior a `until`.
+
+    Los archivos salen con unas dos semanas de atraso: un mes que todavía no
+    está publicado (404) se saltea y se intenta de nuevo en la próxima corrida.
+    """
+    paths = []
+    year, month = first.year, first.month
+    while (year, month) < (until.year, until.month):
+        try:
+            paths.append(download_month(year, month, network, data_dir))
+        except requests.HTTPError as error:
+            if error.response is None or error.response.status_code != 404:
+                raise
+            print(f"{year}-{month:02d} todavía no está publicado")
+        year, month = (year + 1, 1) if month == 12 else (year, month + 1)
+    return paths
 
 
 def main() -> None:

@@ -1,0 +1,26 @@
+sources:
+  - name: raw
+    schema: raw
+    description: Datos crudos cargados por Airflow (la E y la L). dbt los lee pero nunca los modifica.
+    tables:
+      - name: station_status_historical
+        description: Estado de cada estación cada ~15 minutos, de los Parquet mensuales históricos. Timestamps en UTC.
+        config:
+          loaded_at_field: loaded_at
+          freshness:
+            warn_after: {count: 45, period: day}
+            error_after: {count: 120, period: day}
+      - name: station_status_api
+        description: Snapshot por hora de la API de CityBikes (estado actual de las estaciones).
+        config:
+          loaded_at_field: loaded_at
+          freshness:
+            warn_after: {count: 2, period: day}
+            error_after: {count: 14, period: day}
+      - name: weather_hourly
+        description: Clima por hora de Open-Meteo (temperatura, precipitación y viento). Horas en UTC.
+        config:
+          loaded_at_field: loaded_at
+          freshness:
+            warn_after: {count: 7, period: day}
+            error_after: {count: 30, period: day}

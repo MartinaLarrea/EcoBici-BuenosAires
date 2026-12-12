@@ -3,7 +3,7 @@ from datetime import UTC, date, datetime
 import pandas as pd
 import pytest
 
-from ecobici.weather import save_weather, weather_to_dataframe
+from ecobici.weather import recent_window, save_weather, weather_to_dataframe
 
 EXTRACTED_AT = datetime(2026, 11, 29, 13, 0, tzinfo=UTC)
 PAYLOAD = {
@@ -43,3 +43,10 @@ def test_repetir_el_rango_no_duplica(tmp_path):
     assert first == second
     assert len(list(first.parent.glob("*.parquet"))) == 1
     assert len(pd.read_parquet(second)) == 2
+
+
+def test_ventana_termina_con_el_atraso_de_cinco_dias():
+    start, end = recent_window(datetime(2026, 12, 6, 15, 0, tzinfo=UTC))
+
+    assert end == date(2026, 12, 1)
+    assert start == date(2026, 11, 29)

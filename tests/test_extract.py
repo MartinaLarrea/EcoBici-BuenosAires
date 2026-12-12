@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 import pandas as pd
 import pytest
 
-from ecobici.extract import stations_to_dataframe
+from ecobici.extract import save_parquet, stations_to_dataframe
 
 EXTRACTED_AT = datetime(2026, 11, 29, 13, 0, tzinfo=UTC)
 
@@ -50,3 +50,14 @@ def test_sin_extra_queda_un_objeto_vacio():
 def test_falla_si_no_hay_estaciones():
     with pytest.raises(ValueError):
         stations_to_dataframe({"network": {"stations": []}}, EXTRACTED_AT)
+
+
+def test_el_nombre_del_archivo_sale_de_la_hora_del_run(tmp_path):
+    df = stations_to_dataframe(make_payload(), EXTRACTED_AT)
+    run_time = datetime(2026, 12, 6, 15, 0, tzinfo=UTC)
+
+    first = save_parquet(df, tmp_path, EXTRACTED_AT, run_time)
+    second = save_parquet(df, tmp_path, EXTRACTED_AT, run_time)
+
+    assert first == second
+    assert first.name == "stations_20261206T150000Z.parquet"

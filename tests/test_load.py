@@ -119,3 +119,12 @@ def test_archivo_con_columnas_distintas_da_un_error_claro(engine, tmp_path):
     with pytest.raises(ValueError, match="viejo.parquet"):
         load.load_api_snapshot(engine, path)
     assert _count(engine, db.station_status_api) == 0
+
+
+def test_saltea_el_archivo_que_ya_esta_cargado(engine, tmp_path):
+    path = tmp_path / "202610-red.parquet"
+    _historical(path, bikes=3)
+
+    assert load.load_historical_file(engine, path, skip_loaded=True) == 2
+    assert load.load_historical_file(engine, path, skip_loaded=True) == 0
+    assert _count(engine, db.station_status_historical) == 2

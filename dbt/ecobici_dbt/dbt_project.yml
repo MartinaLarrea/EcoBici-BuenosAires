@@ -1,0 +1,46 @@
+name: ecobici_dbt
+version: "1.0.0"
+profile: ecobici_dbt
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+snapshot-paths: ["snapshots"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+analysis-paths: ["analyses"]
+
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  # Rango de la dimensión de fechas.
+  fecha_desde: "2025-12-31"   # el 1/1 de 2026 en UTC es el 31/12 en Buenos Aires
+  fecha_hasta: "2026-12-31"
+  # Mínimo de lluvia (mm en la hora) para decir que "llueve".
+  umbral_lluvia_mm: 0.1
+
+# Configuración por carpeta: el nivel más específico (el modelo) siempre gana.
+models:
+  ecobici_dbt:
+    staging:
+      +schema: staging
+      +materialized: view
+      +tags: ["staging"]
+    intermediate:
+      +materialized: ephemeral
+    marts:
+      +schema: marts
+      +materialized: table
+      +tags: ["marts"]
+
+seeds:
+  ecobici_dbt:
+    +schema: seeds
+
+snapshots:
+  ecobici_dbt:
+    +schema: snapshots
+
+data_tests:
+  ecobici_dbt:
+    +store_failures: true
+    +schema: test_failures

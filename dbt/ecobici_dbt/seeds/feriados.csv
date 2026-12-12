@@ -1,0 +1,20 @@
+fecha,descripcion,tipo
+2026-01-01,Año Nuevo,inamovible
+2026-02-16,Carnaval,inamovible
+2026-02-17,Carnaval,inamovible
+2026-03-23,Día no laborable con fines turísticos,no_laborable_turistico
+2026-03-24,Día Nacional de la Memoria por la Verdad y la Justicia,inamovible
+2026-04-02,Día del Veterano y de los Caídos en la Guerra de Malvinas,inamovible
+2026-04-03,Viernes Santo,inamovible
+2026-05-01,Día del Trabajador,inamovible
+2026-05-25,Día de la Revolución de Mayo,inamovible
+2026-06-15,Paso a la Inmortalidad del General Güemes (trasladado),trasladable
+2026-06-20,Paso a la Inmortalidad del General Belgrano,inamovible
+2026-07-09,Día de la Independencia,inamovible
+2026-07-10,Día no laborable con fines turísticos,no_laborable_turistico
+2026-08-17,Paso a la Inmortalidad del General San Martín,trasladable
+2026-10-12,Día del Respeto a la Diversidad Cultural,trasladable
+2026-11-23,Día de la Soberanía Nacional (trasladado),trasladable
+2026-12-07,Día no laborable con fines turísticos,no_laborable_turistico
+2026-12-08,Inmaculada Concepción de María,inamovible
+2026-12-25,Navidad,inamovible

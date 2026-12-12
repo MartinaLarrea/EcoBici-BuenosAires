@@ -1,0 +1,24 @@
+# Conexión al warehouse. Usuario y contraseña vienen de las mismas variables del .env
+# que usa el resto del proyecto. Dentro de Docker el host es "warehouse" (puerto 5432);
+# desde tu máquina es localhost:5433.
+ecobici_dbt:
+  target: "{{ env_var('DBT_TARGET', 'dev') }}"
+  outputs:
+    dev:
+      type: postgres
+      host: "{{ env_var('DBT_HOST', 'localhost') }}"
+      port: "{{ env_var('DBT_PORT', '5433') | int }}"
+      user: "{{ env_var('POSTGRES_USER') }}"
+      password: "{{ env_var('POSTGRES_PASSWORD') }}"
+      dbname: "{{ env_var('POSTGRES_DB', 'ecobici') }}"
+      schema: dev            # -> dev_staging, dev_marts, ...
+      threads: 4
+    prod:
+      type: postgres
+      host: "{{ env_var('DBT_HOST', 'localhost') }}"
+      port: "{{ env_var('DBT_PORT', '5433') | int }}"
+      user: "{{ env_var('POSTGRES_USER') }}"
+      password: "{{ env_var('POSTGRES_PASSWORD') }}"
+      dbname: "{{ env_var('POSTGRES_DB', 'ecobici') }}"
+      schema: prod           # -> prod_staging, prod_marts, ...
+      threads: 4

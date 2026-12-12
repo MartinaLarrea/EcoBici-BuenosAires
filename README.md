@@ -2,68 +2,40 @@
 
 ¿Qué estaciones se quedan sin bicis o sin lugar para devolver, a qué hora, y cuánto influye el clima?
 
-## Fuentes
+Pipeline de datos de punta a punta: baja el estado de las estaciones (CityBikes) y el clima (Open-Meteo),
+los guarda en Postgres, los transforma con dbt en un modelo dimensional, sube el resultado a Redshift y lo orquesta con Airflow.
 
-- [CityBikes](https://docs.citybik.es/api/): estado actual de las estaciones (sin API key) e [histórico mensual](https://data.citybik.es/).
-- [Open-Meteo](https://open-meteo.com/): clima por hora.
+## Arranque rápido
 
-## Cómo correrlo
-
-Requiere [uv](https://docs.astral.sh/uv/).
+Requiere Docker (o un GitHub Codespace).
 
 ```bash
-uv sync
-uv run ruff check .
-uv run ruff format --check .
-uv run mypy
-uv run pytest
+cp .env.example .env     # completar las contraseñas (ver docs/guia-de-ejecucion.md)
+mkdir -p data logs
+docker compose up -d --build
 ```
 
-Para guardar una foto del estado actual en `data/raw/`:
+Airflow queda en http://localhost:8080 (sin login). Los DAGs `ecobici_historico` y `ecobici_tiempo_real` ya están activados.
 
-```bash
-uv run python -m ecobici.extract
-```
+## Mapa de la documentación
 
-Para descargar meses del histórico y el clima de un rango de fechas:
-
-```bash
-uv run python -m ecobici.historical 2026-09 2026-10
-uv run python -m ecobici.weather 2026-10-01 2026-10-31
-```
-
-Para cargar los archivos de `data/` a Postgres (la capa raw), primero completá
-`POSTGRES_USER` y `POSTGRES_PASSWORD` en tu `.env` (copiá `.env.example`):
-
-```bash
-uv run python -m ecobici.load
-```
-
-Se puede repetir sin miedo: recargar un archivo reemplaza sus filas y no las duplica.
-
-## Estructura
-
-| Ruta | Qué hace |
+| Quiero... | Voy a |
 | --- | --- |
-| `src/ecobici/` | Código del pipeline |
-| `src/ecobici/config.py` | Configuración desde `.env` y variables de entorno |
-| `src/ecobici/db.py` | Conexión a Postgres y tablas de la capa raw |
-| `src/ecobici/load.py` | Carga los Parquet a Postgres sin duplicar |
-| `src/ecobici/extract.py` | Pide los datos a CityBikes y los guarda en Parquet |
-| `src/ecobici/historical.py` | Descarga el histórico mensual |
-| `src/ecobici/weather.py` | Pide el clima por hora a Open-Meteo |
-| `src/ecobici/http.py` | Pedidos con reintentos |
-| `tests/` | Tests unitarios |
-| `CONTRIBUTING.md` | Branches y flujo de trabajo |
-| `docs/tests.md` | Qué comprueba cada test |
-| `docs/datos.md` | Estructura de los datos y decisiones sobre las fuentes |
-| `dags/` | DAGs de Airflow |
-| `.github/workflows/ci.yml` | Formato, lint, tipos y tests en cada Pull Request |
+| Correr el proyecto, los tests o dbt, y resolver problemas | [docs/guia-de-ejecucion.md](docs/guia-de-ejecucion.md) |
+| Entender cómo fluyen los datos, los DAGs, la idempotencia y los reintentos | [docs/arquitectura.md](docs/arquitectura.md) |
+| Saber por qué se tomó cada decisión de diseño | [docs/decisiones.md](docs/decisiones.md) |
+| Ver qué hace cada carpeta y cada archivo | [docs/estructura-del-repo.md](docs/estructura-del-repo.md) |
+| Ver las fuentes, las columnas y la capa raw | [docs/datos.md](docs/datos.md) |
+| Ver los modelos de dbt, su linaje y sus tests | [docs/dbt.md](docs/dbt.md) |
+| Ver qué se sube a Redshift y cómo | [docs/redshift.md](docs/redshift.md) |
+| Ver qué comprueba cada test | [docs/tests.md](docs/tests.md) |
+| Saber cómo se trabaja con branches y Pull Requests | [CONTRIBUTING.md](CONTRIBUTING.md) |
 
-## Decisiones de diseño
+## Configuración
 
-- Se combina el histórico mensual con la API en tiempo real, normalizados a una estructura común. Detalle en [docs/datos.md](docs/datos.md).
-- La extracción guarda los datos crudos; la limpieza se hace después en dbt (todavía sin implementar).
-- Los datos no se versionan en Git.
+Todo lo configurable está en variables de entorno. [`.env.example`](.env.example) lista los nombres
+sin ningún valor secreto: se copia a `.env` (que no se sube a Git) y ahí se completan las contraseñas.
+
+## Atribución
 
 Bike-share data by CityBikes contributors and available from https://data.citybik.es.
