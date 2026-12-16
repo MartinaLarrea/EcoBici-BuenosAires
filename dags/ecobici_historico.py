@@ -4,7 +4,7 @@ Corre una vez al levantar todo y después el día 20 de cada mes, cuando
 CityBikes ya publicó el mes anterior. Los meses ya cargados se saltean.
 """
 
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pendulum
@@ -13,8 +13,7 @@ from airflow.timetables.interval import CronDataIntervalTimetable
 
 from ecobici import db, historical, load, weather
 from ecobici.config import load_settings
-
-HISTORY_START = date(2026, 1, 1)
+from ecobici.historical import HISTORY_START
 
 
 @dag(
@@ -44,7 +43,9 @@ def ecobici_historico() -> None:
         )
         return [str(path) for path in paths]
 
-    @task
+    # Cada mes se lee entero en memoria: con todos a la vez el contenedor se queda
+    # sin RAM y el sistema mata la tarea (OOM). Dos por vez alcanzan y no revientan.
+    @task(max_active_tis_per_dag=2)
     def cargar_mes(path: str) -> int:
         """Carga un mes si todavía no está en la base.
 

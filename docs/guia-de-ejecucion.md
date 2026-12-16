@@ -23,7 +23,19 @@ Antes de levantar, completá en `.env`:
 | `AIRFLOW_UID` | En Linux y Codespaces: `$(id -u)`. En Windows y Mac se deja `50000` |
 | `REDSHIFT_*` | Opcionales: sin ellas, la tarea `cargar_a_redshift` se saltea. Ver [redshift.md](redshift.md) |
 
-La primera vez tarda varios minutos porque construye la imagen (instala Airflow, dbt y Cosmos).
+Si la contraseña de Redshift (o cualquier valor) tiene caracteres especiales como `#`, `$` o `!`, ponela entre comillas simples en el `.env`: `REDSHIFT_PASSWORD='...'`.
+
+La primera vez tarda varios minutos porque construye la imagen (instala Airflow, dbt y Cosmos). Se puede construir aparte con `docker compose build` y después levantar con `docker compose up -d`.
+
+### Cargar el `.env` en la terminal
+
+Docker Compose lee el `.env` solo, pero tu terminal no. Los comandos de esta guía que usan variables (`$REDSHIFT_HOST`, `$REDSHIFT_PASSWORD`...) necesitan que las cargues antes, una vez por terminal:
+
+```bash
+set -a; source .env; set +a
+```
+
+Para comprobar que cargó sin mostrar contraseñas: `echo $REDSHIFT_HOST`. Si sale vacío, las variables no están cargadas.
 
 Qué queda andando:
 

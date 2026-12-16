@@ -7,10 +7,11 @@ repetirla deja el mismo resultado y no duplica.
 
 import argparse
 from collections.abc import Iterator
+from datetime import date
 from pathlib import Path
 
 import pandas as pd
-from sqlalchemy import Table, delete, select
+from sqlalchemy import Table, delete, func, select
 from sqlalchemy.engine import Engine
 
 from ecobici import db
@@ -84,6 +85,30 @@ def load_weather_file(engine: Engine, path: Path) -> int:
     """Carga un archivo de clima. Si las horas ya existían, quedan las nuevas."""
     table = db.weather_hourly
     return replace_partition(engine, table, _read(path, table), "time")
+
+
+def historical_pending(
+    engine: Engine, data_dir: Path, history_start: date
+) -> list[str]:
+    """Lista lo que le falta cargar al histórico; vacía si ya está todo.
+
+    Lo usa el DAG de tiempo real para esperar al histórico: sin él, dbt armaría
+    las tablas finales con una sola hora de datos y sin clima.
+    """
+    files = sorted(p.name for p in (data_dir / "historical").glob("*.parquet"))
+    hist, weather = db.station_status_historical, db.weather_hourly
+    with engine.connect() as conn:
+        loaded: set[str] = set(
+            conn.execute(select(hist.c.source_file).distinct()).scalars()
+        )
+        first_weather = conn.execute(select(func.min(weather.c.time))).scalar()
+
+    pending = [f"{name} sin cargar" for name in files if name not in loaded]
+    if not files:
+        pending.append("todavía no se descargó ningún archivo mensual")
+    if first_weather is None or first_weather > f"{history_start.isoformat()}T00:00":
+        pending.append(f"falta el clima desde {history_start.isoformat()}")
+    return pending
 
 
 def _files(data_dir: Path) -> Iterator[tuple[str, Path]]:

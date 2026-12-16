@@ -10,6 +10,8 @@ from ecobici import http
 from ecobici.config import load_settings
 
 BASE_URL = "https://data.citybik.es/dumps/by-network"
+# Primer mes del histórico: lo usan el DAG histórico y la espera del de tiempo real.
+HISTORY_START = date(2026, 1, 1)
 
 
 def download_month(year: int, month: int, network: str, data_dir: Path) -> Path:
