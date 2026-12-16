@@ -2,11 +2,14 @@
 
     crear_tablas >> [extraer/cargar estaciones, extraer/cargar clima]
         >> transformar_con_dbt >> cargar_a_redshift
+    crear_tablas >> esperar_historico >> transformar_con_dbt
 
 Cada corrida procesa un intervalo (`data_interval`). Repetir una corrida no
 duplica datos: el archivo se llama igual y la carga reemplaza sus filas.
 dbt (vía Cosmos) arma una tarea por modelo del proyecto y, al final, una que corre todos los tests.
 La carga a Redshift va después de esos tests: si alguno falla, no llega dato malo al destino.
+dbt espera a que el histórico esté cargado (`esperar_historico`): al levantar todo por primera
+vez los dos DAGs arrancan juntos y, sin esa espera, las tablas finales quedarían casi vacías.
 """
 
 from datetime import datetime, timedelta
@@ -27,6 +30,7 @@ from cosmos import (
 
 from ecobici import db, extract, load, redshift, weather
 from ecobici.config import load_settings
+from ecobici.historical import HISTORY_START
 
 PROYECTO_DBT = Path("/opt/airflow/dbt/ecobici_dbt")
 
@@ -81,6 +85,20 @@ def ecobici_tiempo_real() -> None:
         """Carga el clima. Si las horas ya existían, quedan las más nuevas."""
         return load.load_weather_file(db.default_engine(), Path(path))
 
+    @task.sensor(poke_interval=60, timeout=2 * 60 * 60, mode="reschedule")
+    def esperar_historico() -> bool:
+        """Espera a que los meses y el clima del histórico estén cargados en raw.
+
+        Revisa los datos y no el otro DAG: así funciona igual si el histórico se
+        corrió a mano o ya estaba cargado de antes (en ese caso pasa enseguida).
+        """
+        pendiente = load.historical_pending(
+            db.default_engine(), load_settings().data_dir, HISTORY_START
+        )
+        if pendiente:
+            print("Esperando al histórico:", "; ".join(pendiente))
+        return not pendiente
+
     # La T: seed, snapshot, modelos y tests de dbt, una tarea por nodo.
     transformar = DbtTaskGroup(
         group_id="transformar_con_dbt",
@@ -109,8 +127,9 @@ def ecobici_tiempo_real() -> None:
     tablas = crear_tablas()
     estaciones = cargar_estaciones(extraer_estaciones())
     clima = cargar_clima(extraer_clima())
-    tablas >> [estaciones, clima]
-    [estaciones, clima] >> transformar >> cargar_a_redshift()
+    historico = esperar_historico()
+    tablas >> [estaciones, clima, historico]
+    [estaciones, clima, historico] >> transformar >> cargar_a_redshift()
 
 
 ecobici_tiempo_real()

@@ -1,3 +1,5 @@
+from datetime import date
+
 import pandas as pd
 import pytest
 from sqlalchemy import func, select
@@ -128,3 +130,49 @@ def test_saltea_el_archivo_que_ya_esta_cargado(engine, tmp_path):
     assert load.load_historical_file(engine, path, skip_loaded=True) == 2
     assert load.load_historical_file(engine, path, skip_loaded=True) == 0
     assert _count(engine, db.station_status_historical) == 2
+
+
+def _listo_para_esperar(tmp_path):
+    (tmp_path / "historical").mkdir()
+    archivo = tmp_path / "historical" / "202601-red.parquet"
+    _historical(archivo, bikes=3)
+    return archivo
+
+
+def test_historico_pendiente_si_no_hay_archivos(engine, tmp_path):
+    (tmp_path / "historical").mkdir()
+    pendiente = load.historical_pending(engine, tmp_path, date(2026, 1, 1))
+    assert any("ningún archivo" in motivo for motivo in pendiente)
+
+
+def test_historico_pendiente_si_un_archivo_no_esta_cargado(engine, tmp_path):
+    _listo_para_esperar(tmp_path)
+    pendiente = load.historical_pending(engine, tmp_path, date(2026, 1, 1))
+    assert "202601-red.parquet sin cargar" in pendiente
+
+
+def test_historico_pendiente_si_falta_el_clima(engine, tmp_path):
+    archivo = _listo_para_esperar(tmp_path)
+    load.load_historical_file(engine, archivo)
+    pendiente = load.historical_pending(engine, tmp_path, date(2026, 1, 1))
+    assert pendiente == ["falta el clima desde 2026-01-01"]
+
+
+def test_historico_completo_no_tiene_pendientes(engine, tmp_path):
+    archivo = _listo_para_esperar(tmp_path)
+    clima = tmp_path / "w.parquet"
+    _weather(clima, ["2026-01-01T00:00", "2026-01-01T01:00"], [10.0, 11.0])
+    load.load_historical_file(engine, archivo)
+    load.load_weather_file(engine, clima)
+    assert load.historical_pending(engine, tmp_path, date(2026, 1, 1)) == []
+
+
+def test_clima_que_empieza_tarde_sigue_pendiente(engine, tmp_path):
+    archivo = _listo_para_esperar(tmp_path)
+    clima = tmp_path / "w.parquet"
+    _weather(clima, ["2026-12-10T00:00"], [10.0])
+    load.load_historical_file(engine, archivo)
+    load.load_weather_file(engine, clima)
+    assert load.historical_pending(engine, tmp_path, date(2026, 1, 1)) == [
+        "falta el clima desde 2026-01-01"
+    ]
